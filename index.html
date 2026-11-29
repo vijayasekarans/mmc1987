@@ -152,6 +152,25 @@ textarea{min-height:150px;resize:vertical;line-height:1.5}
 .albbox .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;height:auto;overflow:visible;background:none;border-radius:0}
 .albbox .bar button{min-height:44px;padding:6px 16px;border-radius:999px;border:0;font:700 15px var(--sans);cursor:pointer;background:#fff;color:var(--ink)}
 .albbox .bar .x{background:var(--maroon);color:#fff}
+.scanb{margin-top:8px}
+.scantip{font-size:14px;color:var(--muted);line-height:1.45;margin:8px 2px 0}
+.scanov{position:fixed;inset:0;z-index:70;background:#14100e;color:#F6EEE2;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+.scanov .sctop{padding:calc(12px + env(safe-area-inset-top)) 16px 8px;font-size:15px;line-height:1.4}
+.scanov .sctop b{font:700 19px var(--serif);color:#fff;display:block;margin-bottom:2px}
+.scanov .stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+.scanov canvas.base{position:absolute}
+.scanov svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scanov polygon{fill:rgba(255,210,122,.10);stroke:#FFD27A;stroke-width:2.5}
+.scanov .h{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #fff;background:rgba(181,101,29,.55);touch-action:none;cursor:grab;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+.scanov .loupe{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid #fff;pointer-events:none;display:none;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+.scanov .prev{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 16px;overflow:hidden;min-height:0}
+.scanov .prev canvas{max-width:100%;max-height:100%;border-radius:4px;box-shadow:0 2px 14px rgba(0,0,0,.6)}
+.scanov .scbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px calc(14px + env(safe-area-inset-bottom));justify-content:center}
+.scanov .scbar button{min-height:46px;padding:6px 16px;border-radius:999px;border:0;font:700 15px var(--sans);background:#fff;color:var(--ink);cursor:pointer}
+.scanov .scbar .go{background:var(--maroon);color:#fff}
+.scanov .scbar .gh{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+.scanov .scbar .gh[aria-pressed="true"]{background:#FFD27A;color:#3A1E22;border-color:#FFD27A}
+.scanov .busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,16,14,.6);font-weight:700}
 .albtile{border-color:#B5651D}
 .pcard{display:grid;grid-template-columns:150px 1fr;gap:16px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
 .pcard .im{width:150px;height:150px;border-radius:10px;background:#EEE6D8;overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:14px;position:relative}
@@ -1296,11 +1315,14 @@ function viewPhotos() {
   return `<p class="intro">Book Two has two parts: <b>College days</b> (1987–1993) and <b>After college</b> (reunions, trips, weddings and more). Add as many photos as you like and tell us what each one is.</p>
   <div class="note">📸 <b>College-days photos are shared with the whole batch</b> in the “Our college days” album on the home screen. After-college photos are kept for the book. Original photos or scans of prints look best; photos forwarded on WhatsApp are often too blurry to print.</div>
   <input type="file" id="photoFiles" accept="image/*" multiple class="sr">
+  <input type="file" id="scanFile" accept="image/*" capture="environment" class="sr">
   <div class="psec"><h3>🎓 College days</h3><p class="sub">Shared with all classmates.</p>
     <button class="btn wide" data-addsec="College" ${C.LOCKED ? 'disabled' : ''}>＋ Add college-days photos</button>
+    ${scanBtn('College')}${SCAN_TIP}
     <div class="pcards" data-pc="College">${group(PSEC.College)}</div></div>
   <div class="psec"><h3>🌏 After college</h3><p class="sub">For Book Two. Not shown in the shared album.</p>
     <button class="btn ghost wide" data-addsec="After college" ${C.LOCKED ? 'disabled' : ''}>＋ Add after-college photos</button>
+    ${scanBtn('After college')}
     <div class="pcards" data-pc="After college">${group(PSEC.After)}</div></div>
   <div class="psec none" id="psNone" ${ph.some(p => !secOf(p)) ? '' : 'hidden'}><h3>Not sorted yet</h3><p class="sub">Tap “College days” or “After college” on each photo to put it in the right part of the book.</p>
     <div class="pcards" data-pc="">${group('')}</div></div>`;
@@ -1345,33 +1367,47 @@ function bindPhotos() {
   let addSec = 'College';
   document.querySelectorAll('[data-addsec]').forEach(b => b.onclick = () => { addSec = b.dataset.addsec; fi.value = ''; fi.click(); });
   run('myPhotoSections', AUTH).then(m => { S.data.photos.forEach(p => { if (p.id && m[p.id] !== undefined) { p.section = m[p.id]; placePhotoCard(p); } }); }, () => {});
-  fi.onchange = () => {
-    const files = Array.from(fi.files || []);
-    const sec = addSec;
-    files.forEach(async file => {
-      const tmp = 'tmp' + Math.random().toString(36).slice(2);
-      const p = { tmp, local: URL.createObjectURL(file), uploading: true, event: sec === 'College' ? (C.EVENTS[0] || '') : '', section: sec, year: '', place: '', people: '', caption: '' };
-      S.data.photos.push(p);
-      document.querySelector(`[data-pc="${sec}"]`).insertAdjacentHTML('afterbegin', pcard(p));
-      bindPhotoCard($(`[data-pid="${tmp}"]`), p);
-      queue(async () => {
-        try {
-          const res = await upload(file, 'photo');
-          p.id = res.id; p.uploading = false;
-          S.thumbs[p.id] = await toDataUrl(file, 500);
-          const el = $(`[data-pid="${tmp}"]`);
-          if (el) { el.outerHTML = pcard(p); bindPhotoCard($(`[data-pid="${p.id}"]`), p); }
-          run('setPhotoSection', AUTH, p.id, sec).then(r => { p.section = r.section; p.event = r.event; }, () => {});
-          if (p.event || p.year || p.place || p.people || p.caption) savePhoto(p);
-          pill('Photo saved ✓', 'ok');
-        } catch (e) {
-          S.data.photos = S.data.photos.filter(x => x !== p);
-          const el = $(`[data-pid="${tmp}"]`); if (el) el.remove();
-          pill(e.message, 'err', 6000);
-        }
-      });
+  const addOne = (file, sec) => {
+    const tmp = 'tmp' + Math.random().toString(36).slice(2);
+    const p = { tmp, local: URL.createObjectURL(file), uploading: true, event: sec === 'College' ? (C.EVENTS[0] || '') : '', section: sec, year: '', place: '', people: '', caption: '' };
+    S.data.photos.push(p);
+    document.querySelector(`[data-pc="${sec}"]`).insertAdjacentHTML('afterbegin', pcard(p));
+    bindPhotoCard($(`[data-pid="${tmp}"]`), p);
+    queue(async () => {
+      try {
+        const res = await upload(file, 'photo');
+        p.id = res.id; p.uploading = false;
+        S.thumbs[p.id] = await toDataUrl(file, 500);
+        const el = $(`[data-pid="${tmp}"]`);
+        if (el) { el.outerHTML = pcard(p); bindPhotoCard($(`[data-pid="${p.id}"]`), p); }
+        run('setPhotoSection', AUTH, p.id, sec).then(r => { p.section = r.section; p.event = r.event; }, () => {});
+        if (p.event || p.year || p.place || p.people || p.caption) savePhoto(p);
+        pill('Photo saved ✓', 'ok');
+      } catch (e) {
+        S.data.photos = S.data.photos.filter(x => x !== p);
+        const el = $(`[data-pid="${tmp}"]`); if (el) el.remove();
+        pill(e.message, 'err', 6000);
+      }
     });
+    return tmp;
   };
+  fi.onchange = () => { const sec = addSec; Array.from(fi.files || []).forEach(file => addOne(file, sec)); };
+  const sf = $('#scanFile');
+  let scanSec = 'College';
+  const startScan = () => { sf.value = ''; sf.click(); };
+  document.querySelectorAll('[data-scansec]').forEach(b => b.onclick = () => { scanSec = b.dataset.scansec; startScan(); });
+  const addScanned = (file, sec) => {
+    const tmp = addOne(file, sec);
+    const el = $(`[data-pid="${tmp}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    pill('Scan added ✓ Add the year and who is in it below.', 'ok', 4000);
+  };
+  sf.onchange = async () => {
+    const f = (sf.files || [])[0]; if (!f) return;
+    const out = await openScanner(f, { onRetake: startScan });
+    if (out) addScanned(out, scanSec);
+  };
+  if (S.pendingScan) { const x = S.pendingScan; S.pendingScan = null; setTimeout(() => addScanned(x.file, x.sec), 50); }
   S.data.photos.forEach(p => bindPhotoCard($(`[data-pid="${p.id || p.tmp}"]`), p));
   loadThumbs(S.data.photos.map(p => p.id).filter(id => id && !S.thumbs[id]), ids => ids.forEach(id => {
     const el = $(`[data-pid="${id}"] .im`); if (el && S.thumbs[id]) el.innerHTML = `<img src="${S.thumbs[id]}" alt="">`;
@@ -2095,9 +2131,21 @@ function viewAlbum() {
   return `<p class="intro">Photos from our college days, shared by classmates. Tap a photo to see it larger. To add yours, go to <b>Photos for Book Two ▸ College days</b>.</p>
   <div class="albtabs" id="albTabs"></div>
   <div class="albgrid" id="albGrid"><div class="ld" style="grid-column:1/-1;padding:24px;text-align:center;color:var(--muted)">Opening the album…</div></div>
-  <div style="margin-top:14px"><button class="btn ghost wide" data-go2="photos">＋ Add my college-days photos</button></div>`;
+  <div style="margin-top:14px"><button class="btn ghost wide" data-go2="photos">＋ Add my college-days photos</button>
+    ${C.LOCKED ? '' : `<button class="btn ghost wide scanb" id="albScan">📷 Scan a college-days print</button>
+    <input type="file" id="albScanFile" accept="image/*" capture="environment" class="sr">`}</div>`;
 }
 async function bindAlbum() {
+  const asb = $('#albScan'), asf = $('#albScanFile');
+  if (asb && asf) {
+    const go = () => { asf.value = ''; asf.click(); };
+    asb.onclick = go;
+    asf.onchange = async () => {
+      const f = (asf.files || [])[0]; if (!f) return;
+      const out = await openScanner(f, { onRetake: go });
+      if (out) { S.pendingScan = { file: out, sec: 'College' }; open('photos'); }
+    };
+  }
   S.thumbs = S.thumbs || {}; S.albBig = S.albBig || {};
   let which = S.albWhich || 'college', data = null;
   const tabs = () => {
@@ -2272,6 +2320,186 @@ function flushAll() { ['bookone', 'travel'].forEach(s => { if (S.saving[s]) { cl
 function debounce(k, fn, ms) { clearTimeout(S.timers[k]); S.timers[k] = setTimeout(fn, ms); }
 window.addEventListener('beforeunload', e => { if (S.saving.bookone || S.saving.travel) { flushAll(); e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+
+/* ---------- scan a print (camera → corners → flatten → enhance) ---------- */
+function scanBtn(sec) { return C.LOCKED ? '' : `<button class="btn ghost wide scanb" data-scansec="${sec}">📷 Scan a print with your camera</button>`; }
+const SCAN_TIP = `<p class="scantip">To scan a print: lay it flat in daylight, no flash, and hold the phone straight above it. For glossy prints, Google’s free <b>PhotoScan</b> app removes glare; then add the result with “Add college-days photos”.</p>`;
+function scanLoadImg(file) {
+  return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('Could not open that photo. Please try again.')); i.src = URL.createObjectURL(file); });
+}
+function scanOrder(p) { // sort 4 points into TL, TR, BR, BL whatever order they were dragged into
+  const cx = p.reduce((a, q) => a + q.x, 0) / 4, cy = p.reduce((a, q) => a + q.y, 0) / 4;
+  const q = p.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+  let k = 0; q.forEach((v, i) => { if (v.x + v.y < q[k].x + q[k].y) k = i; });
+  return q.slice(k).concat(q.slice(0, k));
+}
+function scanHomography(w, h, P) { // maps output (u,v) in [0,w]x[0,h] to the source quad P
+  const D = [[0, 0], [w, 0], [w, h], [0, h]], A = [], B = [];
+  for (let i = 0; i < 4; i++) {
+    const [u, v] = D[i], x = P[i].x, y = P[i].y;
+    A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); B.push(x);
+    A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); B.push(y);
+  }
+  for (let c = 0; c < 8; c++) {
+    let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+    [A[c], A[m]] = [A[m], A[c]]; [B[c], B[m]] = [B[m], B[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) {
+      const f = A[r][c] / A[c][c];
+      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+      B[r] -= f * B[c];
+    }
+  }
+  return B.map((b, i) => b / A[i][i]);
+}
+function scanWarp(src, P) {
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  let w = Math.max(d(P[0], P[1]), d(P[3], P[2])), h = Math.max(d(P[0], P[3]), d(P[1], P[2]));
+  const s = Math.min(1, 2400 / Math.max(w, h)); w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+  const H = scanHomography(w, h, P);
+  const sw = src.width, sh = src.height, sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const g = out.getContext('2d'), od = g.createImageData(w, h), o = od.data;
+  for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) {
+    const den = H[6] * u + H[7] * v + 1;
+    let x = (H[0] * u + H[1] * v + H[2]) / den, y = (H[3] * u + H[4] * v + H[5]) / den;
+    x = Math.min(sw - 1.001, Math.max(0, x)); y = Math.min(sh - 1.001, Math.max(0, y));
+    const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0;
+    const i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4, j = (v * w + u) * 4;
+    for (let c = 0; c < 3; c++)
+      o[j + c] = (sd[i00 + c] * (1 - fx) + sd[i10 + c] * fx) * (1 - fy) + (sd[i01 + c] * (1 - fx) + sd[i11 + c] * fx) * fy;
+    o[j + 3] = 255;
+  }
+  g.putImageData(od, 0, 0);
+  return out;
+}
+function scanEnhance(cv) { // lift faded colour: per-channel levels stretch + a little saturation
+  const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height;
+  const g = out.getContext('2d'); g.drawImage(cv, 0, 0);
+  const id = g.getImageData(0, 0, out.width, out.height), d = id.data, n = d.length / 4;
+  const lo = [], hi = [];
+  for (let c = 0; c < 3; c++) {
+    const hist = new Uint32Array(256); for (let i = c; i < d.length; i += 4) hist[d[i]]++;
+    let a = 0, acc = 0; while (a < 255 && (acc += hist[a]) < n * .005) a++;
+    let b = 255; acc = 0; while (b > 0 && (acc += hist[b]) < n * .005) b--;
+    if (b - a < 60) { const m = (a + b) / 2; a = Math.max(0, m - 30); b = Math.min(255, m + 30); }
+    lo.push(a); hi.push(b);
+  }
+  const lut = [0, 1, 2].map(c => { const t = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) t[v] = (v - lo[c]) * 255 / (hi[c] - lo[c]); return t; });
+  for (let i = 0; i < d.length; i += 4) {
+    const r = lut[0][d[i]], gg = lut[1][d[i + 1]], b = lut[2][d[i + 2]], l = .299 * r + .587 * gg + .114 * b;
+    d[i] = l + (r - l) * 1.12; d[i + 1] = l + (gg - l) * 1.12; d[i + 2] = l + (b - l) * 1.12;
+  }
+  g.putImageData(id, 0, 0);
+  return out;
+}
+function openScanner(file, opts) {
+  opts = opts || {};
+  return new Promise(async resolve => {
+    let img;
+    try { img = await scanLoadImg(file); } catch (e) { pill(e.message, 'err', 5000); return resolve(null); }
+    let src = document.createElement('canvas');
+    { const k = Math.min(1, 2600 / Math.max(img.naturalWidth, img.naturalHeight));
+      src.width = Math.round(img.naturalWidth * k); src.height = Math.round(img.naturalHeight * k);
+      src.getContext('2d').drawImage(img, 0, 0, src.width, src.height); }
+    const ov = document.createElement('div'); ov.className = 'scanov'; document.body.appendChild(ov);
+    const prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    let onResize = null;
+    const done = v => { if (onResize) window.removeEventListener('resize', onResize); ov.remove(); document.body.style.overflow = prevOverflow; resolve(v); };
+    let pts;
+    const resetPts = i => { const w = src.width, h = src.height; pts = [{ x: w * i, y: h * i }, { x: w * (1 - i), y: h * i }, { x: w * (1 - i), y: h * (1 - i) }, { x: w * i, y: h * (1 - i) }]; };
+    resetPts(.06);
+    const rotate = dir => {
+      const r = document.createElement('canvas'); r.width = src.height; r.height = src.width;
+      const g = r.getContext('2d'); g.translate(r.width / 2, r.height / 2); g.rotate(dir * Math.PI / 2); g.drawImage(src, -src.width / 2, -src.height / 2);
+      src = r; resetPts(.06);
+    };
+    let enh = true;
+
+    function cropStep() {
+      ov.innerHTML = `<div class="sctop"><b>Line up the corners</b>Drag the four circles onto the corners of the print. Use ↺ ↻ if it is sideways.</div>
+        <div class="stage"><canvas class="base"></canvas><svg><polygon></polygon></svg>${[0, 1, 2, 3].map(i => `<div class="h" data-h="${i}"></div>`).join('')}<canvas class="loupe" width="240" height="240"></canvas></div>
+        <div class="scbar"><button class="gh" data-a="rotl" aria-label="Rotate left">↺</button><button class="gh" data-a="rotr" aria-label="Rotate right">↻</button><button class="gh" data-a="all">Whole photo</button><button class="gh" data-a="cancel">Cancel</button><button class="go" data-a="next">Next ›</button></div>`;
+      const stage = ov.querySelector('.stage'), base = ov.querySelector('canvas.base'), poly = ov.querySelector('polygon'),
+            hs = Array.from(ov.querySelectorAll('.h')), loupe = ov.querySelector('.loupe');
+      let sc = 1, ox = 0, oy = 0;
+      const draw = () => {
+        hs.forEach((h, i) => { h.style.left = (ox + pts[i].x * sc) + 'px'; h.style.top = (oy + pts[i].y * sc) + 'px'; });
+        poly.setAttribute('points', pts.map(p => (ox + p.x * sc) + ',' + (oy + p.y * sc)).join(' '));
+      };
+      const layout = () => {
+        const W = stage.clientWidth, H = stage.clientHeight, pad = 26;
+        sc = Math.min((W - 2 * pad) / src.width, (H - 2 * pad) / src.height);
+        const dw = src.width * sc, dh = src.height * sc; ox = (W - dw) / 2; oy = (H - dh) / 2;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        base.width = Math.round(dw * dpr); base.height = Math.round(dh * dpr);
+        Object.assign(base.style, { width: dw + 'px', height: dh + 'px', left: ox + 'px', top: oy + 'px' });
+        base.getContext('2d').drawImage(src, 0, 0, base.width, base.height);
+        draw();
+      };
+      const showLoupe = (x, y, cx, cy) => {
+        loupe.style.display = 'block';
+        loupe.style.left = Math.min(stage.clientWidth - 124, Math.max(4, cx - 60)) + 'px';
+        loupe.style.top = (cy > 170 ? cy - 170 : cy + 50) + 'px';
+        const g = loupe.getContext('2d'), rs = 240 / (sc * 3 * 2);
+        g.fillStyle = '#000'; g.fillRect(0, 0, 240, 240);
+        g.drawImage(src, x - rs / 2, y - rs / 2, rs, rs, 0, 0, 240, 240);
+        g.strokeStyle = '#FFD27A'; g.lineWidth = 2; g.beginPath(); g.moveTo(120, 96); g.lineTo(120, 144); g.moveTo(96, 120); g.lineTo(144, 120); g.stroke();
+      };
+      hs.forEach((h, i) => {
+        h.onpointerdown = e => {
+          e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch (x) {}
+          const sr = stage.getBoundingClientRect();
+          const mv = ev => {
+            const x = Math.max(0, Math.min(src.width, (ev.clientX - sr.left - ox) / sc)), y = Math.max(0, Math.min(src.height, (ev.clientY - sr.top - oy) / sc));
+            pts[i] = { x, y }; draw(); showLoupe(x, y, ev.clientX - sr.left, ev.clientY - sr.top);
+          };
+          h.onpointermove = mv;
+          h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; loupe.style.display = 'none'; };
+        };
+      });
+      if (onResize) window.removeEventListener('resize', onResize);
+      onResize = () => layout(); window.addEventListener('resize', onResize);
+      requestAnimationFrame(layout);
+      ov.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === 'cancel') return done(null);
+        if (a === 'rotl' || a === 'rotr') { rotate(a === 'rotl' ? -1 : 1); return layout(); }
+        if (a === 'all') { resetPts(0); return draw(); }
+        if (a === 'next') {
+          const P = scanOrder(pts), d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+          if (Math.min(d(P[0], P[1]), d(P[1], P[2]), d(P[2], P[3]), d(P[3], P[0])) < 40) return pill('Please spread the corners out to the edges of the print.', 'err', 4000);
+          stage.insertAdjacentHTML('beforeend', '<div class="busy">Straightening…</div>');
+          setTimeout(() => { const flat = scanWarp(src, P); previewStep(flat, null); }, 30);
+        }
+      });
+    }
+
+    function previewStep(flat, better) {
+      ov.innerHTML = `<div class="sctop"><b>Check your scan</b>Faded colours are brightened automatically. Tap ✨ to compare with the plain version.</div>
+        <div class="prev"></div>
+        <div class="scbar"><button class="gh" data-a="enh" aria-pressed="${enh}">✨ Enhance ${enh ? 'on' : 'off'}</button><button class="gh" data-a="back">‹ Corners</button><button class="gh" data-a="retake">Retake</button><button class="go" data-a="use">Use this photo</button></div>`;
+      if (enh && !better) better = scanEnhance(flat);
+      const pv = ov.querySelector('.prev'); pv.appendChild(enh ? better : flat);
+      ov.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === 'enh') { enh = !enh; return previewStep(flat, better); }
+        if (a === 'back') return cropStep();
+        if (a === 'retake') { if (opts.onRetake) opts.onRetake(); return done(null); }
+        if (a === 'use') {
+          b.disabled = true; b.textContent = 'Saving…';
+          (enh ? better : flat).toBlob(blob => {
+            if (!blob) { pill('Could not save the scan. Please try again.', 'err', 5000); return done(null); }
+            const t = new Date(), z = n => String(n).padStart(2, '0');
+            const name = `scan-${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}${z(t.getSeconds())}.jpg`;
+            let f; try { f = new File([blob], name, { type: 'image/jpeg' }); } catch (e) { f = blob; f.name = name; }
+            done(f);
+          }, 'image/jpeg', .9);
+        }
+      });
+    }
+    cropStep();
+  });
+}
 
 /* ---------- uploads ---------- */
 let Q = Promise.resolve();
