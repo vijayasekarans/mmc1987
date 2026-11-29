@@ -616,14 +616,14 @@ function landing() {
           <span class="lp-n">1</span>
           <h3>${esc(C.MEET_TITLE)}</h3>
           <p class="lp-when">${esc(C.MEET_WHEN)}</p>
-          <p>A day and a half together at the ${esc(C.MEET_WHERE)}: a walk through MMC, the batch photo and a gala dinner.</p>
+          <p>${POLL_CLOSED ? `Noon at our old college for a walk through MMC and the batch photo at 1 pm, then the reunion party in the evening at the ${esc(C.MEET_WHERE)}.` : `A day and a half together at the ${esc(C.MEET_WHERE)}: a walk through MMC, the batch photo and a gala dinner.`}</p>
           <p class="lp-note">Families welcome.</p>
         </li>
         <li class="lp-col">
           <span class="lp-n">2</span>
           <h3>${esc(C.TRIP_TITLE)}</h3>
           <p class="lp-when">${esc(C.TRIP_WHEN)}</p>
-          <p>Straight after the meet, about six days away together. You help choose where we go in our poll.</p>
+          <p>${POLL_CLOSED ? 'Straight after the meet, a week away together in Sri Lanka, chosen by the batch in our poll.' : 'Straight after the meet, about six days away together. You help choose where we go in our poll.'}</p>
           <p class="lp-note">${esc(C.TRIP_NOTE)}</p>
         </li>
         <li class="lp-col">
@@ -643,7 +643,7 @@ function landing() {
           <figcaption>The Anatomy entrance, where it all began for us.</figcaption>
         </figure>
         <h2 class="lp-h2">First time here?</h2>
-        <p class="lp-lead">Tell us who you are, choose a PIN, and answer our poll. It takes about three minutes.</p>
+        <p class="lp-lead">Tell us who you are, choose a PIN, and ${POLL_CLOSED ? 'tell us if you’re coming' : 'answer our poll'}. It takes about three minutes.</p>
         <ul class="lp-safe">
           <li><b>Safe &amp; private.</b> Only you and the organising committee see your answers.</li>
           <li><b>Your own PIN.</b> Nobody else can open your page.</li>
@@ -651,7 +651,7 @@ function landing() {
         </ul>
         <ol class="lp-next" aria-label="What happens next">
           <li><b>About you</b><span>Name, mobile, PIN</span></li>
-          <li><b>Our poll</b><span>Dates &amp; destination</span></li>
+          <li><b>${POLL_CLOSED ? 'Are you coming?' : 'Our poll'}</b><span>${POLL_CLOSED ? 'Meet &amp; trip' : 'Dates &amp; destination'}</span></li>
           <li><b>The books</b><span>Now or later</span></li>
         </ol>
         <button class="lp-btn" id="startBtn">Start here</button>
@@ -1344,7 +1344,8 @@ function preview() {
 
 /* ---------- Photos ---------- */
 const PSEC = { College: 'College', After: 'After college' };
-const secOf = p => p.section || (/^college/i.test(p.event || '') ? PSEC.College : p.event ? PSEC.After : '');
+const collegeYear = y => { const n = parseInt(String(y || '').match(/\d{4}/), 10); return n >= 1987 && n <= 1993; };
+const secOf = p => p.section || (/^college/i.test(p.event || '') || collegeYear(p.year) ? PSEC.College : p.event ? PSEC.After : '');
 function viewPhotos() {
   const ph = S.data.photos.slice().reverse();
   const group = sec => ph.filter(p => secOf(p) === sec).map(pcard).join('');
@@ -1460,7 +1461,7 @@ function bindPhotoCard(el, p) {
     p.event = b.dataset.v;
     el.querySelectorAll('[data-sec="photo"]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     savePhoto(p);
-    const want = /^college/i.test(p.event) ? 'College' : 'After college';
+    const want = /^college/i.test(p.event) || collegeYear(p.year) ? 'College' : 'After college';
     if (p.id && p.section !== want) movePhoto(p, want);
   });
   el.querySelectorAll('[data-psec]').forEach(b => b.onclick = () => { if (b.dataset.psec !== secOf(p)) movePhoto(p, b.dataset.psec); });
