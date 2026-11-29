@@ -153,6 +153,41 @@ textarea{min-height:150px;resize:vertical;line-height:1.5}
 .albbox .bar button{min-height:44px;padding:6px 16px;border-radius:999px;border:0;font:700 15px var(--sans);cursor:pointer;background:#fff;color:var(--ink)}
 .albbox .bar .x{background:var(--maroon);color:#fff}
 .scanb{margin-top:8px}
+.tagbox{margin-top:2px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tchips:empty{display:none}
+.tchip{display:inline-flex;align-items:center;gap:2px;background:#F1E6D2;color:var(--ink);border-radius:999px;padding:5px 6px 5px 12px;font-size:15px;font-weight:600}
+.tchip button{border:0;background:none;font-size:18px;line-height:1;padding:2px 6px;cursor:pointer;color:var(--maroon)}
+.tchip.nox{padding-right:12px}
+.tadd{position:relative}
+.tsug{position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1.5px solid #D6C9B4;border-radius:10px;margin-top:4px;box-shadow:0 6px 18px rgba(0,0,0,.15);overflow:hidden}
+.tsug button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:11px 14px;font-size:16px;color:var(--ink);cursor:pointer;border-top:1px solid #F0E6D6}
+.tsug button:first-child{border-top:0}
+.tsug button small{color:var(--muted);font-size:13px}
+.tsug button.free{color:var(--maroon);font-weight:700}
+.q textarea.story{min-height:96px}
+.membox .mem{background:#FFF8EC;border-left:3px solid #E8B77A;border-radius:8px;padding:9px 12px;margin-bottom:8px}
+.membox .mem p{margin:0;font-size:15.5px;line-height:1.45;white-space:pre-wrap}
+.membox .mem span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.membox .mem button{border:0;background:none;color:var(--maroon);font-size:13px;font-weight:700;padding:4px 0;cursor:pointer}
+.membox .madd textarea{min-height:68px;font-size:16px}
+.membox .madd button{margin-top:6px}
+.albbox{justify-content:flex-start;background:rgba(20,12,10,.97)}
+#pill{z-index:90}
+.albin{margin:auto 0;width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center}
+.albbox .sec{width:100%;margin-top:14px;color:#F6EEE2}
+.albbox .sec h4{margin:0 0 6px;font:700 13px var(--sans);letter-spacing:1.5px;text-transform:uppercase;color:#E8C88E}
+.albbox .story{margin-top:6px;white-space:pre-wrap}
+.albbox .tchip{background:#F6EEE2}
+.albbox .membox .mem{background:rgba(255,255,255,.08);border-left-color:#E8B77A}
+.albbox .membox .mem p{color:#F6EEE2}
+.albbox .membox .mem span{color:#CDBBA6}
+.albbox .membox .mem button{color:#FFD27A}
+.albbox .tsug button{color:var(--ink)}
+.albfind{margin:0 0 12px}
+.albfind .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-weight:700;color:var(--maroon)}
+.albfind .who button{border:1.5px solid #D6C9B4;background:#fff;border-radius:999px;padding:6px 14px;font:700 14px var(--sans);cursor:pointer;color:var(--ink)}
+.albit .cap .tg{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 .pfix{background:none;border:0;color:var(--maroon);font:700 15px var(--sans);padding:8px 0;margin-right:18px;cursor:pointer}
 .scantip{font-size:14px;color:var(--muted);line-height:1.45;margin:8px 2px 0}
 .scanov{position:fixed;inset:0;z-index:70;background:#14100e;color:#F6EEE2;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
@@ -1341,8 +1376,10 @@ function pcard(p) {
         <div class="q" style="flex:0 1 120px"><label>Year</label><input type="text" data-photo="year" value="${esc(p.year)}" placeholder="e.g. 1990" inputmode="numeric"></div>
         <div class="q"><label>Place</label><input type="text" data-photo="place" value="${esc(p.place)}" placeholder="e.g. Anatomy hall, Ooty"></div>
       </div>
-      <div class="q"><label>Who is in it?</label><input type="text" data-photo="people" value="${esc(p.people)}" placeholder="Names, left to right if you can"></div>
-      <div class="q"><label>Caption or story (optional)</label><input type="text" data-photo="caption" value="${esc(p.caption)}" placeholder="One line about this moment"></div>
+      ${p.id ? `<div class="q"><label>Tag classmates in this photo</label>${tagBox(p.id, 'Type a name, e.g. Ravi')}</div>` : ''}
+      <div class="q"><label>Anyone else? (teachers, family, friends)</label><input type="text" data-photo="people" value="${esc(p.people)}" placeholder="e.g. Prof. Ramaswamy, my sister Uma"></div>
+      <div class="q"><label>The story behind this photo (optional)</label><textarea class="story" data-photo="caption" placeholder="What was happening? Who took it? Any funny moment you remember?">${esc(p.caption)}</textarea></div>
+      ${p.id ? `<div class="q" data-ownmem="${esc(p.id)}" ${notesOf(p.id).memories.length ? '' : 'hidden'}><label>💬 Memories from classmates</label>${memBox(p.id, false)}</div>` : ''}
       ${p.id && !C.LOCKED ? `<button type="button" class="pfix" data-fixphoto>✂️ Straighten / crop</button><button class="del" data-delphoto>Remove this photo</button>` : ''}
     </div></div>`;
 }
@@ -1367,6 +1404,8 @@ function bindPhotos() {
   const fi = $('#photoFiles');
   let addSec = 'College';
   document.querySelectorAll('[data-addsec]').forEach(b => b.onclick = () => { addSec = b.dataset.addsec; fi.value = ''; fi.click(); });
+  S.onNotes = null;
+  loadNotes(S.data.photos.map(p => p.id)).then(m => Object.keys(m).forEach(refreshNotes));
   run('myPhotoSections', AUTH).then(m => { S.data.photos.forEach(p => { if (p.id && m[p.id] !== undefined) { p.section = m[p.id]; placePhotoCard(p); } }); }, () => {});
   const addOne = (file, sec) => {
     const tmp = 'tmp' + Math.random().toString(36).slice(2);
@@ -1426,11 +1465,13 @@ function bindPhotoCard(el, p) {
   });
   el.querySelectorAll('[data-psec]').forEach(b => b.onclick = () => { if (b.dataset.psec !== secOf(p)) movePhoto(p, b.dataset.psec); });
   el.querySelectorAll('[data-photo]').forEach(inp => inp.oninput = () => { p[inp.dataset.photo] = inp.value; debounce('ph' + (p.id || p.tmp), () => savePhoto(p), 1200); });
+  if (p.id) { bindTagBox(el.querySelector('[data-tagbox]'), p.id); bindMemBox(el.querySelector('[data-membox]'), p.id); }
   const fx = el.querySelector('[data-fixphoto]');
   if (fx) fx.onclick = async () => {
     const nid = await fixPhoto(p.id);
     if (!nid) return;
     const cur = $(`[data-pid="${p.id}"]`);
+    if (S.notes[p.id]) S.notes[nid] = S.notes[p.id];
     p.id = nid;
     if (cur) { cur.outerHTML = pcard(p); bindPhotoCard($(`[data-pid="${nid}"]`), p); }
   };
@@ -2137,8 +2178,9 @@ function bindFriendAdd(getData, setData) {
 
 /* ---------- Our college days: shared album ---------- */
 function viewAlbum() {
-  return `<p class="intro">Photos from our college days, shared by classmates. Tap a photo to see it larger. To add yours, go to <b>Photos for Book Two ▸ College days</b>.</p>
+  return `<p class="intro">Photos from our college days, shared by classmates. Tap a photo to see it larger, tag who is in it and add your memories. To add yours, go to <b>Photos for Book Two ▸ College days</b>.</p>
   <div class="albtabs" id="albTabs"></div>
+  <div class="albfind" id="albFind"></div>
   <div class="albgrid" id="albGrid"><div class="ld" style="grid-column:1/-1;padding:24px;text-align:center;color:var(--muted)">Opening the album…</div></div>
   <div style="margin-top:14px"><button class="btn ghost wide" data-go2="photos">＋ Add my college-days photos</button>
     ${C.LOCKED ? '' : `<button class="btn ghost wide scanb" id="albScan">📷 Scan a college-days print</button>
@@ -2163,15 +2205,46 @@ async function bindAlbum() {
     if (data.committee && c.unsorted) t.push(['unsorted', `Not sorted (${c.unsorted})`]);
     $('#albTabs').innerHTML = t.length > 1 ? t.map(([k, l]) => `<button type="button" data-w="${k}" aria-pressed="${k === which}">${l}</button>`).join('') : '';
   };
-  const cap = x => `<b>${esc([x.year, x.place].filter(Boolean).join(' · ') || 'College days')}</b><span>${esc(x.mine ? 'Shared by you' : 'Shared by ' + x.by)}</span>`;
+  const tg = id => { const n = notesOf(id), t = n.tags.length, m = n.memories.length; return t || m ? `<span class="tg">${t ? '👥 ' + t + ' tagged' : ''}${t && m ? ' · ' : ''}${m ? '💬 ' + m : ''}</span>` : ''; };
+  const visible = () => !S.albWho ? data.items : data.items.filter(x => notesOf(x.id).tags.some(t => tagKey(t) === S.albWho.k));
+  const render = () => {
+    const items = visible();
+    $('#albGrid').innerHTML = items.map(x => `<button type="button" class="albit" data-aid="${esc(x.id)}"><div class="im">${S.thumbs[x.id] ? `<img src="${S.thumbs[x.id]}" alt="" loading="lazy">` : '…'}</div><div class="cap">${cap(x)}</div></button>`).join('')
+      || `<p class="sub" style="grid-column:1/-1">${S.albWho ? 'No photos with this classmate tagged here yet.' : 'No photos here yet. Be the first: tap “Add my college-days photos” below.'}</p>`;
+  };
+  const finder = () => {
+    const box = $('#albFind'); if (!box) return;
+    const seen = {};
+    data.items.forEach(x => notesOf(x.id).tags.forEach(t => { const k = tagKey(t); (seen[k] = seen[k] || { k, name: t.name, n: 0 }).n++; }));
+    const all = Object.values(seen).sort((a, b) => a.name.localeCompare(b.name));
+    if (!all.length) { box.innerHTML = ''; S.albWho = null; return; }
+    if (S.albWho && !seen[S.albWho.k]) S.albWho = null;
+    box.innerHTML = S.albWho
+      ? `<div class="who">Photos of ${esc(S.albWho.name)} (${visible().length}) <button type="button" data-allph>Show all photos</button></div>`
+      : `<div class="tadd"><input type="text" autocomplete="off" placeholder="🔍 Find a classmate in the photos" id="albWho"><div class="tsug" hidden></div></div>`;
+    const sa = box.querySelector('[data-allph]'); if (sa) sa.onclick = () => { S.albWho = null; finder(); render(); };
+    const inp = $('#albWho'); if (!inp) return;
+    const sug = box.querySelector('.tsug'); let m = [];
+    inp.oninput = () => {
+      const q = ptNorm(inp.value); if (q.length < 1) { sug.hidden = true; return; }
+      m = all.filter(x => ptNorm(x.name).split(' ').some(z => z.startsWith(q.split(' ')[0])) && ptNorm(x.name).includes(q)).slice(0, 8);
+      sug.innerHTML = m.map((x, i) => `<button type="button" data-p="${i}">${esc(x.name)} <small>· ${x.n} photo${x.n > 1 ? 's' : ''}</small></button>`).join('') || '<button type="button" disabled>No one tagged with that name yet</button>';
+      sug.hidden = false;
+    };
+    inp.onblur = () => setTimeout(() => { sug.hidden = true; }, 250);
+    sug.onmousedown = ev => ev.preventDefault();
+    sug.onclick = ev => { const b = ev.target.closest('[data-p]'); if (!b) return; S.albWho = m[+b.dataset.p]; finder(); render(); };
+  };
+  S.onNotes = id => { const c = document.querySelector(`[data-aid="${id}"] .cap`); const x = data && data.items.find(i => i.id === id); if (c && x) c.innerHTML = cap(x); };
+  const cap = x => `<b>${esc([x.year, x.place].filter(Boolean).join(' · ') || 'College days')}</b><span>${esc(x.mine ? 'Shared by you' : 'Shared by ' + x.by)}</span>${tg(x.id)}`;
   const load = async () => {
     $('#albGrid').innerHTML = '<div class="ld" style="grid-column:1/-1;padding:24px;text-align:center;color:var(--muted)">Opening the album…</div>';
     try { data = await run('getAlbum', AUTH, which); }
     catch (e) { $('#albGrid').innerHTML = `<p class="sub" style="grid-column:1/-1">${esc(/unknown action/i.test(e.message) ? 'The shared album opens very soon.' : e.message)}</p>`; return; }
     if (!$('#albGrid')) return;
     tabs();
-    $('#albGrid').innerHTML = data.items.map(x => `<button type="button" class="albit" data-aid="${esc(x.id)}"><div class="im">${S.thumbs[x.id] ? `<img src="${S.thumbs[x.id]}" alt="" loading="lazy">` : '…'}</div><div class="cap">${cap(x)}</div></button>`).join('')
-      || `<p class="sub" style="grid-column:1/-1">No photos here yet. Be the first: tap “Add my college-days photos” below.</p>`;
+    render();
+    loadNotes(data.items.map(x => x.id)).then(() => { if ($('#albGrid')) { finder(); render(); } });
     const need = data.items.map(x => x.id).filter(id => !S.thumbs[id]);
     for (let i = 0; i < need.length; i += 12) {
       const batch = need.slice(i, i + 12);
@@ -2186,20 +2259,24 @@ async function bindAlbum() {
     const x = data.items.find(i => i.id === id); if (!x) return;
     const box = document.createElement('div'); box.className = 'albbox';
     const canMove = (x.mine || data.committee) && !C.LOCKED;
-    box.innerHTML = `<img src="${S.albBig[id] || S.thumbs[id] || ''}" alt="">
+    box.innerHTML = `<div class="albin"><img src="${S.albBig[id] || S.thumbs[id] || ''}" alt="">
       <div class="meta"><b>${esc([x.year, x.place].filter(Boolean).join(' · ') || 'College days')}</b>
-      ${x.people ? `<div>👥 ${esc(x.people)}</div>` : ''}${x.caption ? `<div>“${esc(x.caption)}”</div>` : ''}
+      ${x.caption ? `<div class="story">“${esc(x.caption)}”</div>` : ''}
       <div class="by">${esc(x.mine ? 'Shared by you' : 'Shared by ' + x.by)}</div>
-      <div class="bar">${canMove ? `<button type="button" data-fix>✂️ Straighten</button>` : ''}${canMove && which !== 'after' ? `<button type="button" data-mv="After college">Move to After college</button>` : ''}${canMove && which !== 'college' ? `<button type="button" data-mv="College">Move to College days</button>` : ''}<button type="button" class="x">Close</button></div></div>`;
+      <div class="sec"><h4>👥 In this photo</h4>${tagBox(id, '＋ I know who’s in this: type a name')}${x.people ? `<div style="margin-top:6px">Also: ${esc(x.people)}</div>` : ''}</div>
+      <div class="sec"><h4>💬 Memories</h4>${memBox(id, true)}</div>
+      <div class="bar">${canMove ? `<button type="button" data-fix>✂️ Straighten</button>` : ''}${canMove && which !== 'after' ? `<button type="button" data-mv="After college">Move to After college</button>` : ''}${canMove && which !== 'college' ? `<button type="button" data-mv="College">Move to College days</button>` : ''}<button type="button" class="x">Close</button></div></div></div>`;
     document.body.appendChild(box);
-    const close = () => box.remove();
+    bindTagBox(box.querySelector('[data-tagbox]'), id); bindMemBox(box.querySelector('[data-membox]'), id);
+    if (!S.notes[id]) loadNotes([id]).then(() => refreshNotes(id));
+    const close = () => { box.remove(); finder(); render(); };
     box.querySelector('.x').onclick = close;
     box.onclick = ev => { if (ev.target === box) close(); };
     const fb = box.querySelector('[data-fix]');
     if (fb) fb.onclick = async () => {
       close();
       const nid = await fixPhoto(id);
-      if (nid) { const ph = (S.data.photos || []).find(q => q.id === id); if (ph) ph.id = nid; load(); }
+      if (nid) { if (S.notes[id]) S.notes[nid] = S.notes[id]; const ph = (S.data.photos || []).find(q => q.id === id); if (ph) ph.id = nid; load(); }
     };
     box.querySelectorAll('[data-mv]').forEach(b => b.onclick = async () => {
       b.disabled = true;
@@ -2544,6 +2621,99 @@ async function fixPhoto(id) {
     return r.id;
   } catch (e) { pill(e.message, 'err', 6000); return null; }
 }
+/* ---------- photo tags + memories ---------- */
+S.notes = S.notes || {};
+const PT_OFF = e => /unknown action/i.test(e.message) ? 'This option is not switched on yet.' : e.message;
+function peopleList() { if (!S.peopleP) S.peopleP = run('photoPeople', AUTH).catch(() => { S.peopleP = null; return []; }); return S.peopleP; }
+function loadNotes(ids) {
+  ids = (ids || []).filter(Boolean);
+  if (!ids.length) return Promise.resolve({});
+  return run('getPhotoNotes', AUTH, ids).then(m => { Object.assign(S.notes, m || {}); return m || {}; }, () => ({}));
+}
+const ptNorm = v => String(v || '').toLowerCase().replace(/\bdr\.?\s*/g, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+const tagKey = t => t.cid ? 'c' + t.cid : 'n' + ptNorm(t.name);
+function notesOf(id) { return S.notes[id] || { tags: [], memories: [] }; }
+function chipsHtml(id) {
+  return notesOf(id).tags.map(t => `<span class="tchip${t.canRemove && !C.LOCKED ? '' : ' nox'}" title="${esc(t.by ? 'Tagged by ' + t.by : '')}">${esc(t.name)}${t.canRemove && !C.LOCKED ? `<button type="button" aria-label="Remove ${esc(t.name)}" data-untag="${esc(t.id)}">×</button>` : ''}</span>`).join('');
+}
+function tagBox(id, placeholder) {
+  return `<div class="tagbox" data-tagbox="${esc(id)}"><div class="tchips">${chipsHtml(id)}</div>${C.LOCKED ? '' : `<div class="tadd"><input type="text" autocomplete="off" autocapitalize="words" placeholder="${esc(placeholder)}" data-taginp><div class="tsug" hidden></div></div>`}</div>`;
+}
+function memsHtml(id) {
+  const fmt = t => t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  return notesOf(id).memories.map(m => `<div class="mem"><p>${esc(m.text)}</p><span>— ${esc(m.mine ? 'you' : m.by)}${m.when ? ' · ' + fmt(m.when) : ''}${m.canRemove && !C.LOCKED ? ` · <button type="button" data-unmem="${esc(m.id)}">Remove</button>` : ''}</span></div>`).join('');
+}
+function memBox(id, canAdd) {
+  return `<div class="membox" data-membox="${esc(id)}"><div class="mems">${memsHtml(id)}</div>${canAdd && !C.LOCKED ? `<div class="madd"><textarea data-meminp placeholder="💬 I remember this… who was there, what happened, a funny moment"></textarea><button type="button" class="btn small" data-mempost>Post my memory</button></div>` : ''}</div>`;
+}
+function refreshNotes(id) {
+  document.querySelectorAll(`[data-tagbox="${id}"] .tchips`).forEach(el => el.innerHTML = chipsHtml(id));
+  document.querySelectorAll(`[data-membox="${id}"] .mems`).forEach(el => el.innerHTML = memsHtml(id));
+  document.querySelectorAll(`[data-ownmem="${id}"]`).forEach(el => el.hidden = !notesOf(id).memories.length);
+  if (S.onNotes) S.onNotes(id);
+}
+function bindTagBox(el, id) {
+  if (!el || el.dataset.bound) return; el.dataset.bound = '1';
+  const inp = el.querySelector('[data-taginp]'), sug = el.querySelector('.tsug');
+  let matches = [];
+  const add = async (name, cid) => {
+    name = String(name || '').trim(); if (!name) return;
+    sug.hidden = true; inp.value = '';
+    try {
+      const t = await run('addPhotoTag', AUTH, id, name, cid || '');
+      const n = S.notes[id] = S.notes[id] || { tags: [], memories: [] };
+      if (!n.tags.some(x => x.id === t.id)) n.tags.push(t);
+      refreshNotes(id); pill(t.dup ? `${t.name} is already tagged` : `Tagged ${t.name} ✓`, 'ok', 2500);
+    } catch (e) { pill(PT_OFF(e), 'err', 5000); }
+  };
+  if (inp) {
+    inp.oninput = () => {
+      const raw = inp.value.trim(), q = ptNorm(raw);
+      if (q.length < 2) { sug.hidden = true; return; }
+      peopleList().then(list => {
+        if (ptNorm(inp.value) !== q) return;
+        const words = q.split(' ');
+        matches = list.filter(x => { const h = ptNorm(x.n + ' ' + x.now); return words.every(w => h.split(' ').some(z => z.startsWith(w))); }).slice(0, 6);
+        sug.innerHTML = matches.map((x, i) => `<button type="button" data-pick="${i}">${esc(x.n)}${x.now ? ` <small>· now ${esc(x.now)}</small>` : ''}</button>`).join('')
+          + `<button type="button" class="free" data-pick="free">＋ Add “${esc(raw)}”${matches.length ? ' as typed' : ''}</button>`;
+        sug.hidden = false;
+      });
+    };
+    inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const r = inp.value.trim(); if (!r) return; matches.length && ptNorm(r).length >= 2 && !sug.hidden ? add(matches[0].n, matches[0].id) : add(r, ''); } if (ev.key === 'Escape') sug.hidden = true; };
+    inp.onblur = () => setTimeout(() => { sug.hidden = true; }, 250);
+    sug.onmousedown = ev => ev.preventDefault();
+    sug.onclick = ev => { const b = ev.target.closest('[data-pick]'); if (!b) return; if (b.dataset.pick === 'free') add(inp.value, ''); else { const x = matches[+b.dataset.pick]; add(x.n, x.id); } };
+  }
+  el.onclick = async ev => {
+    const b = ev.target.closest('[data-untag]'); if (!b) return;
+    b.disabled = true;
+    try { await run('removePhotoNote', AUTH, b.dataset.untag); const n = notesOf(id); n.tags = n.tags.filter(t => t.id !== b.dataset.untag); refreshNotes(id); }
+    catch (e) { pill(PT_OFF(e), 'err', 5000); b.disabled = false; }
+  };
+}
+function bindMemBox(el, id) {
+  if (!el || el.dataset.bound) return; el.dataset.bound = '1';
+  el.onclick = async ev => {
+    const rm = ev.target.closest('[data-unmem]');
+    if (rm) {
+      if (!confirm('Remove this memory?')) return;
+      try { await run('removePhotoNote', AUTH, rm.dataset.unmem); const n = notesOf(id); n.memories = n.memories.filter(m => m.id !== rm.dataset.unmem); refreshNotes(id); }
+      catch (e) { pill(PT_OFF(e), 'err', 5000); }
+      return;
+    }
+    const post = ev.target.closest('[data-mempost]'); if (!post) return;
+    const ta = el.querySelector('[data-meminp]'), text = ta.value.trim();
+    if (!text) return ta.focus();
+    post.disabled = true;
+    try {
+      const m = await run('addPhotoMemory', AUTH, id, text);
+      const n = S.notes[id] = S.notes[id] || { tags: [], memories: [] }; if (!n.memories.some(x => x.id === m.id)) n.memories.push(m);
+      ta.value = ''; refreshNotes(id); pill('Memory posted ✓', 'ok', 2500);
+    } catch (e) { pill(PT_OFF(e), 'err', 5000); }
+    post.disabled = false;
+  };
+}
+
 /* ---------- uploads ---------- */
 let Q = Promise.resolve();
 function queue(fn) { Q = Q.then(fn, fn); return Q; }
