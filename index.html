@@ -811,7 +811,7 @@ const HUB_SECTIONS = [
   { id: 'chat', title: 'Chat on WhatsApp', sub: 'Announcements and group chats' },
   { id: 'eventphotos', title: 'Reunion photos', sub: 'Shared albums for the meet and the trip' }
 ];
-const SECTIONS = [{ id: 'poll', title: 'Dates & destination' }, { id: 'nb', title: 'NOSTALGIA 1993' }, { id: 'dir', title: 'Class directory' }, { id: 'friends', title: 'Bring back a friend' }, { id: 'world', title: 'MMC 87 around the world' }, { id: 'album', title: 'Our college days' }, { id: 'pay', title: 'Payments' }, { id: 'ann', title: 'Announcements' }].concat(BOOK_SECTIONS, HUB_SECTIONS);
+const SECTIONS = [{ id: 'poll', title: 'Dates & destination' }, { id: 'nb', title: 'NOSTALGIA 1993' }, { id: 'dir', title: 'Class directory' }, { id: 'friends', title: 'Bring back a friend' }, { id: 'world', title: 'MMC 87 around the world' }, { id: 'album', title: 'Our college days' }, { id: 'pay', title: 'Payments' }, { id: 'ann', title: 'Vaanga Pazhagalaam' }].concat(BOOK_SECTIONS, HUB_SECTIONS);
 const hub = () => (S.data && S.data.hub) || { show: {}, going: {}, info: {} };
 const hubOn = () => HUB_SECTIONS.filter(s => hub().show[s.id]);
 const REQ1 = ['printName', 'specialty', 'city', 'life', 'memory', 'photoThen', 'photoNow'];
@@ -943,7 +943,7 @@ function open(id) {
   if (id === 'pay' && !(S.pay && !S.pay.off)) return home();
   S.view = id;
   const sec = SECTIONS.find(s => s.id === id);
-  const stepLbl = id === 'ann' ? 'Official news · MMC 87' : id === 'pay' ? (S.pay && S.pay.mode === 'preview' ? 'Preview · only you can see this' : 'NOSTALGIA 2027 · Payments') : id === 'album' ? 'Shared album · 1987–1993' : id === 'world' ? 'MMC 87 · 40 years on' : id === 'friends' ? 'Bring one back · MMC 87' : id === 'dir' ? 'MMC 87 · Private' : id === 'nb' ? 'Our graduation book · 1993' : id === 'poll' ? 'Step 2 of 3' : HUB_SECTIONS.some(s => s.id === id) ? 'Step 4 · The reunion' : 'Step 3 · For the books';
+  const stepLbl = id === 'ann' ? 'Announcements · வாங்க பழகலாம்' : id === 'pay' ? (S.pay && S.pay.mode === 'preview' ? 'Preview · only you can see this' : 'NOSTALGIA 2027 · Payments') : id === 'album' ? 'Shared album · 1987–1993' : id === 'world' ? 'MMC 87 · 40 years on' : id === 'friends' ? 'Bring one back · MMC 87' : id === 'dir' ? 'MMC 87 · Private' : id === 'nb' ? 'Our graduation book · 1993' : id === 'poll' ? 'Step 2 of 3' : HUB_SECTIONS.some(s => s.id === id) ? 'Step 4 · The reunion' : 'Step 3 · For the books';
   let html = topbar() + `<div class="wrap"><button class="back" data-home>‹ Back to my steps</button><div class="view">
     <div class="stepk">${stepLbl}</div><h2>${esc(sec.title)}</h2>`;
   html += ({ poll: viewPoll, bookone: viewBookOne, photos: viewPhotos, stories: viewStories, tributes: viewTributes,
@@ -2935,10 +2935,10 @@ function ensureAnnBanner() {
     const items = S.ann.items || [];
     const newest = items.slice().sort((a, b) => b.posted - a.posted)[0];
     if (!newest) {
-      slot.innerHTML = S.ann.committee ? `<button class="annban empty" id="annBan"><span class="ann-k">📢 Announcements</span><b>No announcements yet</b><span class="ann-s">Tap to post the first one for the batch.</span></button>` : '';
+      slot.innerHTML = S.ann.committee ? `<button class="annban empty" id="annBan"><span class="ann-k">📢 Vaanga Pazhagalaam </span><b>No announcements yet</b><span class="ann-s">Tap to post the first one for the batch.</span></button>` : '';
     } else {
       const fresh = items.filter(a => Math.max(a.posted, a.updated) > annSeen()).length;
-      slot.innerHTML = `<button class="annban" id="annBan"><span class="ann-k">📢 Announcements${fresh ? `<span class="ann-nw">${fresh} NEW</span>` : ''}</span>
+      slot.innerHTML = `<button class="annban" id="annBan"><span class="ann-k">📢 Vaanga Pazhagalaam${fresh ? `<span class="ann-nw">${fresh} NEW</span>` : ''}</span>
         <b>${esc(newest.title)}</b><span class="ann-s">${esc(annDate(newest.posted))} · ${esc(String(newest.body).replace(/\s+/g, ' ').slice(0, 160))}</span>
         <span class="ann-more">See all announcements (${items.length}) ›</span></button>`;
     }
@@ -2948,7 +2948,7 @@ function ensureAnnBanner() {
   annLoad().then(draw, () => {});
 }
 function viewAnn() {
-  return `<p class="intro">Official news from the reunion committee, newest first. <b>If it isn’t here, it isn’t official</b>, especially anything about money or payment details.</p>
+  return `<p class="intro"><b>வாங்க பழகலாம்</b>: come, let’s get together again. Official news from the reunion committee, newest first. <b>If it isn’t here, it isn’t official</b>, especially anything about money or payment details.</p>
   <div id="annBody"><p class="sub">Loading…</p></div>`;
 }
 async function annOpenFile(f, btn) {
@@ -2981,7 +2981,7 @@ async function bindAnn() {
   let label = S.annLabel || 'All', edit = null, files = [];
   const item = a => {
     const isNew = Math.max(a.posted, a.updated) > seenBefore;
-    const share = encodeURIComponent(`📢 ${a.title}\n\nRead it on our portal: ${annLink(a.id)}`);
+    const share = encodeURIComponent(`📢 Vaanga Pazhagalaam: ${a.title}\n\nRead it on our portal: ${annLink(a.id)}`);
     return `<div class="annit${a.pinned ? ' ann-pin' : ''}${S.annFocus === a.id ? ' focus' : ''}" id="ann-${esc(a.id)}">
       <div class="ann-top">${a.pinned ? '📌 Pinned ·' : ''}<span class="ann-lb">${esc(a.label)}</span>${isNew ? '<span class="ann-new">NEW</span>' : ''}<span>${esc(annDate(a.posted))}${a.by ? ' · ' + esc(a.by) : ''}${a.updated ? ' · updated ' + esc(annDate(a.updated)) : ''}</span></div>
       <h3>${esc(a.title)}</h3>
